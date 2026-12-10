@@ -1,5 +1,6 @@
 import type { Station } from '@ttr/engine';
 import { memo, useMemo } from 'react';
+import { ART_RECT, artFor } from './art.js';
 import { type Backdrop, type FeatureKind, type GeoLabel, backdropFor } from './geography.js';
 import { type Anchor, type Pt, createWarp, smoothPath, warpLine } from './warp.js';
 
@@ -55,12 +56,16 @@ export const MapBackdrop = memo(function MapBackdrop({ stations }: { stations: S
     const b = backdropFor(stations.map((s) => s.id));
     return b ? renderBackdrop(b, stations) : null;
   }, [stations]);
+  const art = useMemo(() => artFor(stations), [stations]);
   if (!rendered) return null;
 
-  // Areas first (land under water), then linear features, then labels on top.
+  // Painted art, if any, replaces the vector areas and lines; labels stay on top.
+  // Otherwise: areas first (land under water), then linear features, then labels.
   const order: FeatureKind[] = ['land', 'heath', 'hills', 'forest', 'airport', 'water'];
-  const areas = order.flatMap((k) => rendered.features.filter((f) => f.kind === k));
-  const lines = rendered.features.filter((f) => f.kind === 'river' || f.kind === 'canal');
+  const areas = art ? [] : order.flatMap((k) => rendered.features.filter((f) => f.kind === k));
+  const lines = art
+    ? []
+    : rendered.features.filter((f) => f.kind === 'river' || f.kind === 'canal');
 
   return (
     // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a decorative <g> with no tabindex or handlers is never focusable
@@ -85,6 +90,17 @@ export const MapBackdrop = memo(function MapBackdrop({ stations }: { stations: S
           <feGaussianBlur stdDeviation="1.2" />
         </filter>
       </defs>
+
+      {art && (
+        <image
+          href={art}
+          x={ART_RECT.x}
+          y={ART_RECT.y}
+          width={ART_RECT.size}
+          height={ART_RECT.size}
+          preserveAspectRatio="none"
+        />
+      )}
 
       {areas.map((f, i) => {
         const st = AREA_STYLE[f.kind];

@@ -21,3 +21,6 @@ bin/
 *.test
 *.out
 vendor/
+
+# Image generation (local machine config)
+art/pipeline/gfx.env

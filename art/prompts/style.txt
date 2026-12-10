@@ -1,0 +1,7 @@
+Hand-painted board-game map art, top-down orthographic view, in the manner of a modern railway board game board: soft gouache and watercolour texture, gentle brush grain, subtle paper tooth, calm and atmospheric. The picture is a BACKGROUND that coloured train routes, station circles and white labels are drawn on top of by the game, so it must stay quiet, dark and low in contrast everywhere.
+
+Palette (dusk / night slate, matching a dark blue-grey game interface): open land mean RGB (54, 64, 80), lit areas up to (72, 84, 100), shaded areas down to (38, 46, 60); water mean RGB (24, 52, 92) with lit ripples up to (40, 74, 120); forest mean RGB (30, 60, 46), lit crowns up to (44, 80, 58); heath mean RGB (72, 56, 84); hills mean RGB (80, 68, 52) with lit slopes up to (100, 86, 66). Nothing brighter than RGB (130, 140, 155) anywhere, no saturated colours, no pure black. Flat overcast light, no strong light direction, no cast shadows.
+
+Canvas: SQUARE, 1024 x 1024 px, aspect 1:1, full bleed: paint edge to edge, no border, no frame, no vignette band, no margin.
+
+Avoid: any text, letters, numbers or labels; compass rose; scale bar; legend; frame or decorative border; roads, streets drawn as lines, railway tracks or train lines; station dots, pins, markers, icons or symbols; people, vehicles, buildings in side view; bright highlights; glow; neon colours.
