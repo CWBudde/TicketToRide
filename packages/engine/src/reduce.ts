@@ -1,5 +1,6 @@
 import type { Action } from './actions.js';
 import { createRng } from './rng.js';
+import { SOLID_COLORS } from './types.js';
 import type {
   GameEvent,
   GameState,
@@ -24,6 +25,8 @@ export function reduce(state: GameState, action: Action): GameState {
       return handleClaimRoute(state, action);
     case 'DrawTickets':
       return handleDrawTickets(state, action);
+    case 'Pass':
+      return handlePass(state, action);
   }
 }
 
@@ -34,6 +37,52 @@ function requireActiveTurn(state: GameState, playerId: string): string | null {
   if (state.turn !== playerId) return 'Not your turn';
   if (state.pendingTicketDraw) return 'Resolve pending ticket draw first';
   return null;
+}
+
+/**
+ * True when the active player has no legal action at all: no card can be drawn,
+ * no ticket can be drawn and no route is affordable. Only then may they pass.
+ */
+export function mustPass(state: GameState, playerId: string): boolean {
+  if (requireActiveTurn(state, playerId) !== null) return false;
+  if (state.pendingSecondCard) return false; // afterCardDraw guarantees a legal 2nd card
+  if (state.trainDeck.length + state.discardPile.length + state.faceUp.length > 0) return false;
+  if (state.ticketDeck.length > 0) return false;
+  const player = state.players.find((p) => p.id === playerId);
+  if (!player) return false;
+  const owned = new Set(state.players.flatMap((p) => p.claimedRoutes));
+  for (const route of state.map.routes) {
+    if (owned.has(route.id)) continue;
+    if (route.parallel && player.claimedRoutes.includes(route.parallel)) continue;
+    if (player.trainCars < route.length) continue;
+    const colors = route.color === 'gray' ? SOLID_COLORS : [route.color];
+    if (colors.some((c) => player.hand[c] + player.hand.rainbow >= route.length)) return false;
+  }
+  return true;
+}
+
+function handlePass(state: GameState, action: Extract<Action, { type: 'Pass' }>): GameState {
+  const err = requireActiveTurn(state, action.playerId);
+  if (err) return logInvalid(state, action.playerId, err);
+  if (!mustPass(state, action.playerId)) {
+    return logInvalid(state, action.playerId, 'Cannot pass while a legal action exists');
+  }
+  const passes = (state.consecutivePasses ?? 0) + 1;
+  const passed: GameState = {
+    ...state,
+    log: appendLog(state, { type: 'passed', playerId: action.playerId }),
+    nextEventId: state.nextEventId + 1,
+  };
+  let next = { ...endTurn(passed), consecutivePasses: passes };
+  if (next.phase !== 'finished' && passes >= state.players.length) {
+    next = {
+      ...next,
+      phase: 'finished',
+      log: appendLog(next, { type: 'gameFinished' }),
+      nextEventId: next.nextEventId + 1,
+    };
+  }
+  return next;
 }
 
 function handleDrawBlind(
@@ -119,10 +168,18 @@ function handleDrawFaceUp(
 
 function afterCardDraw(state: GameState): GameState {
   if (!state.pendingSecondCard) {
+    // If no legal second card exists (deck and discard empty, only rainbows face up),
+    // end the turn now instead of leaving the player stuck.
+    if (!canDrawSecondCard(state)) return endTurn(state);
     return { ...state, pendingSecondCard: true };
   }
   // Second card drawn — end the turn.
   return endTurn({ ...state, pendingSecondCard: false });
+}
+
+function canDrawSecondCard(state: GameState): boolean {
+  if (state.trainDeck.length + state.discardPile.length > 0) return true;
+  return state.faceUp.some((c) => c !== 'rainbow');
 }
 
 function giveCardToPlayer(
@@ -276,7 +333,8 @@ function handleClaimRoute(
   const players = state.players.map((p) => (p.id === player.id ? updatedPlayer : p));
   const discardPile = [...state.discardPile, ...action.spent];
 
-  // Last-round trigger: if player drops to ≤2 cars (per official rules — first time only).
+  // Last-round trigger: if player drops to ≤2 cars (official rules — first time only),
+  // every player, including the one who triggered it, gets exactly one more turn.
   let phase = state.phase;
   let lastRoundTrigger = state.lastRoundTrigger;
   let turnsRemaining = state.turnsRemaining;
@@ -288,7 +346,8 @@ function handleClaimRoute(
   ) {
     phase = 'lastRound';
     lastRoundTrigger = updatedPlayer.id;
-    turnsRemaining = state.players.length; // current player + others + this player's final turn already counted
+    // +1 because the endTurn() below consumes one for the triggering turn itself.
+    turnsRemaining = state.players.length + 1;
     triggerLog = [
       {
         id: state.nextEventId + 1,
@@ -468,6 +527,7 @@ function endTurn(state: GameState): GameState {
     ...state,
     turn: nextPlayer.id,
     pendingSecondCard: false,
+    consecutivePasses: 0,
     log,
     nextEventId: state.nextEventId + 1,
   };

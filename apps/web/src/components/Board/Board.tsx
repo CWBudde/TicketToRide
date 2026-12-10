@@ -1,10 +1,11 @@
 import type { GameState, RouteId } from '@ttr/engine';
 import { motion } from 'framer-motion';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLAYER_HEX, routeStrokeHex } from '../../lib/colors.js';
 import { canClaimRoute, ownershipFor } from '../../state/action-availability.js';
+import { MapBackdrop } from './backdrop/MapBackdrop.js';
 import { WAGON_LENGTH, parallelSides, segmentsFor } from './route-geometry.js';
-import { type ViewBox, type ViewBoxBounds, applyPan, applyZoom } from './viewbox.js';
+import { type ViewBox, type ViewBoxBounds, applyPan, applyZoom, fitViewBox } from './viewbox.js';
 
 interface BoardProps {
   state: GameState;
@@ -14,7 +15,6 @@ interface BoardProps {
   onSelectRoute: (id: RouteId | null) => void;
 }
 
-const INITIAL_VB: ViewBox = { x: 80, y: 80, w: 880, h: 800 };
 const BOUNDS: ViewBoxBounds = {
   minX: -80,
   minY: -80,
@@ -44,15 +44,25 @@ export function Board({
   }, [state.players]);
 
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [vb, setVb] = useState<ViewBox>(INITIAL_VB);
+  // Frame the stations of whichever map is loaded; maps occupy different areas.
+  const initialVb = useMemo(() => fitViewBox(state.map.stations, BOUNDS), [state.map.stations]);
+  const [vb, setVb] = useState<ViewBox>(initialVb);
+  useEffect(() => setVb(initialVb), [initialVb]);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
 
-  const onWheel = useCallback((e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    const rect = svgRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
-    setVb((cur) => applyZoom(cur, factor, { x: e.clientX, y: e.clientY }, rect, BOUNDS));
+  // React registers wheel listeners as passive, so preventDefault() there is ignored and
+  // the page scrolls while zooming. Attach a native non-passive listener instead.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+      setVb((cur) => applyZoom(cur, factor, { x: e.clientX, y: e.clientY }, rect, BOUNDS));
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', onWheel);
   }, []);
 
   const onPointerDown = useCallback((e: React.PointerEvent<SVGSVGElement>) => {
@@ -79,7 +89,7 @@ export function Board({
     svgRef.current?.releasePointerCapture(e.pointerId);
   }, []);
 
-  const resetView = useCallback(() => setVb(INITIAL_VB), []);
+  const resetView = useCallback(() => setVb(initialVb), [initialVb]);
   const zoomBy = useCallback((factor: number) => {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -101,8 +111,7 @@ export function Board({
         viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
         className="w-full h-full select-none touch-none"
         role="img"
-        aria-label="Hannover Stadtbahn route map"
-        onWheel={onWheel}
+        aria-label="Route map"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -138,6 +147,8 @@ export function Board({
           fill="url(#boardGrid)"
           pointerEvents="none"
         />
+
+        <MapBackdrop stations={state.map.stations} />
 
         {/* Routes */}
         {state.map.routes.map((route) => {

@@ -152,6 +152,8 @@ function formatEvent(e: GameEvent, nameFor: (id: string) => string): string {
       return `${nameFor(e.playerId)} kept tickets.`;
     case 'turnEnded':
       return `${nameFor(e.playerId)} ended their turn.`;
+    case 'passed':
+      return `${nameFor(e.playerId)} had no legal move and passed.`;
     case 'lastRoundTriggered':
       return `${nameFor(e.playerId)} triggered the last round.`;
     case 'gameFinished':

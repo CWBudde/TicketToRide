@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reduce } from './reduce.js';
+import { mustPass, reduce } from './reduce.js';
 import { finalScores } from './scoring.js';
 import { gameInPlay } from './test-helpers.js';
 import type { GameState } from './types.js';
@@ -42,7 +42,7 @@ function setHand(
 }
 
 describe('last-round trigger', () => {
-  it('claiming a route that drops trainCars ≤ 2 triggers lastRound, then ends after one full lap', () => {
+  it('claiming a route that drops trainCars ≤ 2 triggers lastRound; every player, trigger included, gets one final turn', () => {
     let s = gameInPlay(2, 60);
     const p1 = s.turn;
     const p2 = s.players.find((p) => p.id !== p1)!.id;
@@ -63,7 +63,23 @@ describe('last-round trigger', () => {
     // p2 ends their turn (drawing 2 cards).
     s = reduce(s, { type: 'DrawBlind', playerId: p2 });
     s = reduce(s, { type: 'DrawBlind', playerId: p2 });
+    expect(s.phase).toBe('lastRound');
+    // The triggering player gets their own final turn too (official rules).
+    expect(s.turn).toBe(p1);
+
+    s = reduce(s, { type: 'DrawBlind', playerId: p1 });
+    s = reduce(s, { type: 'DrawBlind', playerId: p1 });
     expect(s.phase).toBe('finished');
+  });
+
+  it('ends the turn after one card when no legal second card exists', () => {
+    let s = gameInPlay(2, 61);
+    const p1 = s.turn;
+    const p2 = s.players.find((p) => p.id !== p1)!.id;
+    s = { ...s, trainDeck: ['red'], discardPile: [], faceUp: ['rainbow', 'rainbow'] };
+    s = reduce(s, { type: 'DrawBlind', playerId: p1 });
+    expect(s.pendingSecondCard).toBe(false);
+    expect(s.turn).toBe(p2);
   });
 });
 
@@ -157,5 +173,48 @@ describe('finalScores', () => {
 
     const scores = finalScores(s);
     expect(scores.every((x) => x.longestPathBonus === 10)).toBe(true);
+  });
+});
+
+describe('forced pass', () => {
+  function deadlocked(seed: number): GameState {
+    const s = gameInPlay(2, seed);
+    const empty = {
+      red: 0,
+      orange: 0,
+      yellow: 0,
+      green: 0,
+      blue: 0,
+      pink: 0,
+      white: 0,
+      black: 0,
+      rainbow: 0,
+    };
+    return {
+      ...s,
+      trainDeck: [],
+      discardPile: [],
+      faceUp: [],
+      ticketDeck: [],
+      players: s.players.map((p) => ({ ...p, hand: { ...empty } })),
+    };
+  }
+
+  it('rejects a pass while a legal action exists', () => {
+    const s = gameInPlay(2, 80);
+    const next = reduce(s, { type: 'Pass', playerId: s.turn });
+    expect(next.log.at(-1)?.type).toBe('invalid');
+    expect(next.turn).toBe(s.turn);
+  });
+
+  it('allows a pass with no legal action, and a full lap of passes finishes the game', () => {
+    let s = deadlocked(81);
+    const p1 = s.turn;
+    expect(mustPass(s, p1)).toBe(true);
+    s = reduce(s, { type: 'Pass', playerId: p1 });
+    expect(s.phase).toBe('play');
+    expect(s.turn).not.toBe(p1);
+    s = reduce(s, { type: 'Pass', playerId: s.turn });
+    expect(s.phase).toBe('finished');
   });
 });

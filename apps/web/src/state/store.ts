@@ -134,23 +134,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   applyRemote: (msg) => {
     const { seq, pending, state, room } = get();
-    let curSeq = seq;
-    let curState = state;
     const buffer = new Map(pending);
     buffer.set(msg.seq, msg.action);
-
-    let next = buffer.get(curSeq + 1);
-    while (next !== undefined) {
-      curState = curState ? reduce(curState, next) : null;
-      buffer.delete(curSeq + 1);
-      curSeq += 1;
-      next = buffer.get(curSeq + 1);
-    }
-    if (room) rememberSeq(room.code, curSeq);
-
+    const drained = drainInOrder(state, seq, buffer);
+    if (room) rememberSeq(room.code, drained.seq);
     // Auto-route to scoring if the engine reports finished.
-    const nextScreen = curState?.phase === 'finished' ? 'scoring' : get().screen;
-    set({ seq: curSeq, pending: buffer, state: curState, screen: nextScreen });
+    const nextScreen = drained.state?.phase === 'finished' ? 'scoring' : get().screen;
+    set({ ...drained, screen: nextScreen });
   },
 
   onRoomState: (msg) => {
@@ -165,7 +155,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
         isAI: false,
       }));
       const cfg: GameConfig = { seed: msg.seed, map: hannoverMap, players };
-      set({ state: initialState(cfg), screen: 'play', mode: 'online' });
+      // Apply any actions that arrived before the seed did.
+      const drained = drainInOrder(initialState(cfg), get().seq, get().pending);
+      set({ ...drained, screen: 'play', mode: 'online' });
     }
     if (msg.status === 'ended' && get().screen !== 'home') {
       set({ screen: 'home' });
@@ -242,6 +234,30 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 }));
+
+/**
+ * Apply buffered remote actions in strict sequence order, starting after `seq`.
+ * Without a booted engine nothing is applied and everything stays buffered, so
+ * `seq` never runs ahead of the actions actually reduced.
+ */
+function drainInOrder(
+  state: GameState | null,
+  seq: number,
+  pending: Map<number, Action>,
+): { state: GameState | null; seq: number; pending: Map<number, Action> } {
+  if (!state) return { state, seq, pending };
+  const buffer = new Map(pending);
+  let cur = state;
+  let curSeq = seq;
+  let next = buffer.get(curSeq + 1);
+  while (next !== undefined) {
+    cur = reduce(cur, next);
+    buffer.delete(curSeq + 1);
+    curSeq += 1;
+    next = buffer.get(curSeq + 1);
+  }
+  return { state: cur, seq: curSeq, pending: buffer };
+}
 
 const COLOR_ORDER: PlayerColor[] = ['red', 'blue', 'green', 'yellow', 'black'];
 function defaultColor(i: number): PlayerColor {

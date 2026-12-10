@@ -96,4 +96,37 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().state?.phase).toBe('finished');
     expect(useGameStore.getState().screen).toBe('scoring');
   });
+
+  it('buffers remote actions that arrive before the engine boots, then applies them', () => {
+    // reset() leaves pending as the same Map instance across tests; start clean.
+    useGameStore.setState({ pending: new Map(), seq: 0 });
+    const room = {
+      type: 'roomState' as const,
+      code: 'ABCD',
+      hostId: 'a',
+      players: [
+        { id: 'a', name: 'Alice', ready: true },
+        { id: 'b', name: 'Bob', ready: true },
+      ],
+      status: 'playing' as const,
+      seq: 0,
+      youId: 'a',
+    };
+    // Action #1 arrives first: no engine yet, so nothing may be consumed.
+    const probe = useGameStore.getState();
+    probe.applyRemote({
+      type: 'actionApplied',
+      seq: 1,
+      action: { type: 'KeepTickets', playerId: 'a', keep: [] },
+    });
+    expect(useGameStore.getState().seq).toBe(0);
+    expect(useGameStore.getState().pending.size).toBe(1);
+
+    // The seed arrives: the engine boots and drains the buffer.
+    useGameStore.getState().onRoomState({ ...room, seed: 7 });
+    const after = useGameStore.getState();
+    expect(after.seq).toBe(1);
+    expect(after.pending.size).toBe(0);
+    expect(after.state?.log.some((e) => e.type === 'invalid')).toBe(true);
+  });
 });

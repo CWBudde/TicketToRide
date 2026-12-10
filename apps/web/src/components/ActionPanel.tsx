@@ -1,4 +1,5 @@
 import type { GameState, RouteId } from '@ttr/engine';
+import { mustPass } from '@ttr/engine';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CARD_HEX } from '../lib/colors.js';
 import {
@@ -100,6 +101,15 @@ export function ActionPanel({ state, viewerId, selectedRouteId, onOpenClaim }: A
         onClick={onOpenClaim}
         accent="emerald"
       />
+
+      {mustPass(state, viewerId) && (
+        <ActionButton
+          label="Pass"
+          sublabel="No cards, tickets or affordable routes left"
+          allow={{ allowed: true }}
+          onClick={() => dispatch({ type: 'Pass', playerId: viewerId })}
+        />
+      )}
     </aside>
   );
 }

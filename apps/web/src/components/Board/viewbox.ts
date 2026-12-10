@@ -74,3 +74,29 @@ export function clampViewBox(vb: ViewBox, b: ViewBoxBounds): ViewBox {
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
+
+/**
+ * A view box framing all points with padding (extra on top for station labels),
+ * matching the default 880×800 board aspect and clamped to `bounds`.
+ */
+export function fitViewBox(
+  points: { x: number; y: number }[],
+  bounds: ViewBoxBounds,
+  pad = 60,
+): ViewBox {
+  const aspect = 800 / 880;
+  if (points.length === 0) return clampViewBox({ x: 80, y: 80, w: 880, h: 800 }, bounds);
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const minX = Math.min(...xs) - pad;
+  const maxX = Math.max(...xs) + pad;
+  const minY = Math.min(...ys) - pad - 15;
+  const maxY = Math.max(...ys) + pad;
+  let w = maxX - minX;
+  let h = maxY - minY;
+  if (h / w > aspect) w = h / aspect;
+  else h = w * aspect;
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  return clampViewBox({ x: cx - w / 2, y: cy - h / 2, w, h }, bounds);
+}

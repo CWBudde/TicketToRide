@@ -3,7 +3,7 @@ export const ENGINE_VERSION = '0.1.0';
 export type { Action } from './actions.js';
 export { COLORED_CARDS, RAINBOW_CARDS, TRAIN_DECK_SIZE, buildTrainDeck } from './deck.js';
 export { totalCards } from './invariants.js';
-export { reduce } from './reduce.js';
+export { mustPass, reduce } from './reduce.js';
 export { createRng, type Rng } from './rng.js';
 export {
   LONGEST_PATH_BONUS,
