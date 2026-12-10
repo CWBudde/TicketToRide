@@ -99,6 +99,7 @@ export type GameEvent =
       discarded: TicketId[];
     }
   | { id: EventId; type: 'turnEnded'; playerId: PlayerId }
+  | { id: EventId; type: 'passed'; playerId: PlayerId }
   | { id: EventId; type: 'lastRoundTriggered'; playerId: PlayerId }
   | { id: EventId; type: 'gameFinished' }
   | { id: EventId; type: 'invalid'; playerId: PlayerId; reason: string };
@@ -132,6 +133,8 @@ export interface GameState {
   lastRoundTrigger?: PlayerId;
   /** Number of turns remaining once the last round is triggered. */
   turnsRemaining?: number;
+  /** Consecutive forced passes; a full lap of them ends the game (nobody can move). */
+  consecutivePasses?: number;
   rngSeed: number;
   /** Snapshot of RNG state, so reduce can be pure. */
   rngState: number;

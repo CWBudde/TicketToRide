@@ -34,13 +34,9 @@ export function claimableRoutes(state: GameState, playerId: string): ClaimableRo
     if (claimedByOther.has(r.id)) continue;
     if (player.claimedRoutes.includes(r.id)) continue;
     if (player.trainCars < r.length) continue;
-    if (r.parallel) {
-      const otherTaken = state.players.find((p) => p.claimedRoutes.includes(r.parallel ?? ''));
-      if (otherTaken) {
-        if (state.players.length < 4) continue;
-        if (otherTaken.id === playerId) continue;
-      }
-    }
+    // Mirrors the engine's parallel rule: a player may never own both halves of a
+    // double route, but the free half stays open to everyone else at any player count.
+    if (r.parallel && player.claimedRoutes.includes(r.parallel)) continue;
     const spend = cheapestSpend(player, r);
     if (spend) result.push({ route: r, spend });
   }

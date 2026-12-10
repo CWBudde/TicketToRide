@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPan, applyZoom, clampViewBox, clientToView } from './viewbox.js';
+import { applyPan, applyZoom, clampViewBox, clientToView, fitViewBox } from './viewbox.js';
 
 const bounds = { minX: 0, minY: 0, maxX: 1000, maxY: 800, minW: 200, maxW: 1000 };
 const rect = { left: 0, top: 0, width: 800, height: 640 };
@@ -57,5 +57,23 @@ describe('clampViewBox', () => {
   it('clamps width above maxW back to maxW', () => {
     const out = clampViewBox({ x: 0, y: 0, w: 9999, h: 7999 }, bounds);
     expect(out.w).toBe(bounds.maxW);
+  });
+});
+
+describe('fitViewBox', () => {
+  const B = { minX: -80, minY: -80, maxX: 1080, maxY: 960, minW: 250, maxW: 1100 };
+  it('contains every point and keeps the board aspect', () => {
+    const pts = [
+      { x: 240, y: 200 },
+      { x: 800, y: 755 },
+    ];
+    const vb = fitViewBox(pts, B);
+    for (const p of pts) {
+      expect(p.x).toBeGreaterThanOrEqual(vb.x);
+      expect(p.x).toBeLessThanOrEqual(vb.x + vb.w);
+      expect(p.y).toBeGreaterThanOrEqual(vb.y);
+      expect(p.y).toBeLessThanOrEqual(vb.y + vb.h);
+    }
+    expect(vb.h / vb.w).toBeCloseTo(800 / 880, 5);
   });
 });

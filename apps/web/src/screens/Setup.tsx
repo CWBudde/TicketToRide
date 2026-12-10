@@ -84,7 +84,7 @@ export function Setup() {
         <header className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">Ticket to Ride — Hannover</h1>
           <p className="text-slate-400 text-sm">
-            Hot-seat for 2-5 players · Mix humans and AI · Hannover Stadtbahn map
+            Hot-seat for 2-5 players · Mix humans and AI · Choose a map below
           </p>
         </header>
 

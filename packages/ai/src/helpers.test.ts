@@ -153,3 +153,41 @@ describe('neededColors', () => {
     for (const v of Object.values(need)) expect(v).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe('claimableRoutes — parallel routes', () => {
+  // Engine house rule: the free half of a double route stays open to other players
+  // at every player count; only owning both halves yourself is forbidden.
+  function withRoutes(s: GameState, owner: string, routes: string[]): GameState {
+    return {
+      ...s,
+      players: s.players.map((p) =>
+        p.id === owner ? { ...p, claimedRoutes: [...p.claimedRoutes, ...routes] } : p,
+      ),
+    };
+  }
+  function richHand(s: GameState, id: string): GameState {
+    return {
+      ...s,
+      players: s.players.map((p) =>
+        p.id === id ? { ...p, hand: { ...emptyHand(), red: 6, blue: 6 } } : p,
+      ),
+    };
+  }
+
+  it('offers the free half at 2 players when an opponent owns the other half', () => {
+    let s = gameInPlay();
+    const me = s.turn;
+    const other = s.players.find((p) => p.id !== me)!.id;
+    s = richHand(withRoutes(s, other, ['hbf-kroepcke-red-1']), me);
+    const ids = claimableRoutes(s, me).map((c) => c.route.id);
+    expect(ids).toContain('hbf-kroepcke-blue-1');
+  });
+
+  it('never offers the second half to the player who owns the first', () => {
+    let s = gameInPlay();
+    const me = s.turn;
+    s = richHand(withRoutes(s, me, ['hbf-kroepcke-red-1']), me);
+    const ids = claimableRoutes(s, me).map((c) => c.route.id);
+    expect(ids).not.toContain('hbf-kroepcke-blue-1');
+  });
+});

@@ -89,7 +89,14 @@ const routes: Route[] = [
     color: 'pink',
     line: 1,
   },
-  { id: 'oldenburg-bremen-white-4', a: 'oldenburg', b: 'bremen', length: 4, color: 'white', line: 1 },
+  {
+    id: 'oldenburg-bremen-white-4',
+    a: 'oldenburg',
+    b: 'bremen',
+    length: 4,
+    color: 'white',
+    line: 1,
+  },
   {
     id: 'oldenburg-delmenhorst-black-2',
     a: 'oldenburg',
@@ -166,7 +173,14 @@ const routes: Route[] = [
 
   // Central / north-east
   { id: 'verden-nienburg-blue-3', a: 'verden', b: 'nienburg', length: 3, color: 'blue', line: 3 },
-  { id: 'nienburg-hannover-pink-3', a: 'nienburg', b: 'hannover', length: 3, color: 'pink', line: 3 },
+  {
+    id: 'nienburg-hannover-pink-3',
+    a: 'nienburg',
+    b: 'hannover',
+    length: 3,
+    color: 'pink',
+    line: 3,
+  },
   { id: 'bremen-nienburg-white-4', a: 'bremen', b: 'nienburg', length: 4, color: 'white', line: 3 },
   { id: 'verden-celle-black-3', a: 'verden', b: 'celle', length: 3, color: 'black', line: 3 },
   {
@@ -240,7 +254,14 @@ const routes: Route[] = [
     line: 5,
     parallel: 'hannover-hildesheim-orange-2',
   },
-  { id: 'hannover-hameln-yellow-3', a: 'hannover', b: 'hameln', length: 3, color: 'yellow', line: 5 },
+  {
+    id: 'hannover-hameln-yellow-3',
+    a: 'hannover',
+    b: 'hameln',
+    length: 3,
+    color: 'yellow',
+    line: 5,
+  },
   {
     id: 'hameln-hildesheim-blue-3',
     a: 'hameln',

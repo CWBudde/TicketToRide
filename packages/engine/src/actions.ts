@@ -5,4 +5,6 @@ export type Action =
   | { type: 'DrawFaceUp'; playerId: PlayerId; index: number }
   | { type: 'DrawTickets'; playerId: PlayerId }
   | { type: 'KeepTickets'; playerId: PlayerId; keep: TicketId[] }
-  | { type: 'ClaimRoute'; playerId: PlayerId; routeId: RouteId; spent: TrainCardColor[] };
+  | { type: 'ClaimRoute'; playerId: PlayerId; routeId: RouteId; spent: TrainCardColor[] }
+  /** Only legal when the player has no other legal action (see `mustPass`). */
+  | { type: 'Pass'; playerId: PlayerId };

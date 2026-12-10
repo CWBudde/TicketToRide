@@ -1,5 +1,5 @@
 import type { Action, GameState, RouteId, SolidColor, TrainCardColor } from '@ttr/engine';
-import { SOLID_COLORS } from '@ttr/engine';
+import { mustPass } from '@ttr/engine';
 import {
   type ClaimableRoute,
   claimableRoutes,
@@ -99,10 +99,14 @@ function chooseSecondCardDraw(state: GameState, playerId: string): Action {
       bestIndex = i;
     }
   });
-  if (bestIndex >= 0 && bestScore > 0) {
+  if (bestIndex >= 0 && (bestScore > 0 || !canDrawBlind(state))) {
     return { type: 'DrawFaceUp', playerId, index: bestIndex };
   }
   return { type: 'DrawBlind', playerId };
+}
+
+function canDrawBlind(state: GameState): boolean {
+  return state.trainDeck.length + state.discardPile.length > 0;
 }
 
 // === Passive ===
@@ -253,6 +257,19 @@ function drawBestCard(state: GameState, playerId: string): Action {
   }
 
   // 3. Blind draw.
+  if (canDrawBlind(state)) return { type: 'DrawBlind', playerId };
+
+  // 4. Deck and discard are exhausted: take any face-up card, else spend cards on any
+  //    route, else draw tickets. Never return an action the engine will reject when a
+  //    legal one exists, or bot-only games can stall forever.
+  if (state.faceUp.length > 0) return { type: 'DrawFaceUp', playerId, index: 0 };
+  const claims = claimableRoutes(state, playerId);
+  if (claims.length > 0) {
+    const best = [...claims].sort((a, b) => b.route.length - a.route.length)[0];
+    if (best) return claimAction(playerId, best);
+  }
+  if (state.ticketDeck.length > 0) return { type: 'DrawTickets', playerId };
+  if (mustPass(state, playerId)) return { type: 'Pass', playerId };
   return { type: 'DrawBlind', playerId };
 }
 
