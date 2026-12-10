@@ -1,6 +1,7 @@
 import { MAPS } from '@ttr/map-data';
 import { describe, expect, it } from 'vitest';
 import { renderBackdrop } from './MapBackdrop.js';
+import { artFor } from './art.js';
 import { BACKDROPS, backdropFor } from './geography.js';
 import { createWarp, smoothPath } from './warp.js';
 
@@ -76,5 +77,21 @@ describe('backdrops', () => {
 
   it('backdrop ids are unique', () => {
     expect(new Set(BACKDROPS.map((b) => b.id)).size).toBe(BACKDROPS.length);
+  });
+});
+
+describe('artFor', () => {
+  it('finds distinct art for every map layout', () => {
+    const urls = MAPS.map((m) => artFor(m.map.stations));
+    for (const u of urls) expect(u).toBeTruthy();
+    expect(new Set(urls).size).toBe(MAPS.length);
+  });
+
+  it('matches a copied layout but not a moved one', () => {
+    const stations = MAPS[0]?.map.stations ?? [];
+    const copy = structuredClone(stations).reverse();
+    expect(artFor(copy)).toBe(artFor(stations));
+    const moved = copy.map((s, i) => (i === 0 ? { ...s, x: s.x + 1 } : s));
+    expect(artFor(moved)).toBeNull();
   });
 });
